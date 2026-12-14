@@ -1,6 +1,6 @@
 # VODKA on AMD Radeon: this fork's notes
 
-This fork is [skuza-oss/vodka](https://github.com/skuza-oss/vodka) 0.7.0 plus the Radeon fixes that
+This fork is [skuza-oss/vodka](https://github.com/skuza-oss/vodka) 0.7.1 plus the Radeon fixes that
 upstream has not merged yet and a few defaults of its own (see
 [below](#running-it-from-a-launcher-that-builds-from-source)). Upstream's own Radeon support (experimental, since 0.7.0) comes from
 [vodka-rdna](https://github.com/VGLALALA/vodka-rdna), larp-amd and LarpCity, and so do these.
@@ -11,21 +11,15 @@ Each is a commit of its own with its author, so a rebase drops it once upstream 
 
 | Fix | What it is for | From |
 |---|---|---|
-| The first 60 tracing frames are held back (`LARP_RT_HOLD_FRAMES`) | Device hung on entering the world (measured on an RX 7600) | vodka-rdna aa1e59c |
-| Five pixel programs leave at the kill; no split-join widening on AMD | Device hung, RX 7000 and 9000 | vodka-rdna e48536b (v1.3.3) |
-| Freed buffer slots are held until the GPU is done with them | Device hung on a null texture read as a buffer | upstream PR 1163 |
+| No split-join widening on AMD, and five pixel programs that leave at the kill (`LARP_KILLS_GO_ON=rdna-exclusions`, off by default upstream) | Device hung (`0x887A0006`) on RX 7000 and 9000 around world entry. Measured on an RX 7900 XTX: 0 hangs in 15 runs, 3 in 8 without | vodka-rdna e48536b, upstream PR 1632 |
+| The first 60 tracing frames are held back (`LARP_RT_HOLD_FRAMES`) | Device hung on entering the world (measured on an RX 7600; it does not help the hang of upstream issue 1568) | vodka-rdna aa1e59c |
 | Committed triangle fields are read only after a ray hits | Undefined reads on a miss | vodka-rdna 18c5722 |
-| Branches on a negated condition are turned around | No direct sunlight or sun shadows (AMD's compiler gets it wrong, measured on an RX 7800 XT) | upstream PR 1158 |
-| Classifier tile flags as `R32_UINT` (`LARP_CLASSIFIER_UINT`) | Rectangular blocks on roads, cars and shadows | upstream PR 1159 |
-| No fast float math (`LARP_AMD_FAST_FP=1` brings it back) | Black patches in shaded areas | upstream PR 1157 |
-| A repeated test behind a join is folded | Broken people in reflections and shadows | upstream PR 1162 |
-| In-place structure updates keep `ALLOW_COMPACTION` | Objects missing from reflections and lighting | upstream PR 1160 |
 | Shadow draws wait for their pipeline (`LARP_SHADOW_WAIT`) | Missing shadow casters | vodka-rdna 35afbfb |
-| 512 MiB of address space held below 4 GiB | Assertion at `+0x19f4f58` on startup, some Radeon cards | upstream PR 1376 |
 
-Not taken: vodka-rdna v1.4.0's faster rule for float math (fast flags `0x19`). It is hours old, and
-bit 0 of those flags stands for all of them in LLVM 3.7, so whether the driver keeps the NaN checks
-with it is not verified here.
+Seven more were here on 0.7.0 and are gone because 0.7.1 has them, some in a form of its own:
+sunlight and sun shadows (PR 1158), classifier tile flags (1159), careful float math (1157), the
+repeated test behind a join (1162), `ALLOW_COMPACTION` on updates (1160), freed buffer slots (1163)
+and the address space held below 4 GiB (1376).
 
 ## Why the fork's own fixes are gone
 
@@ -77,6 +71,7 @@ Nothing else is needed. Where the launcher gives no value, this fork uses its ow
 |---|---|---|
 | `LARP_DATA_DIR`, `LARP_CACHE_DIR` | `%LOCALAPPDATA%\vodka-amd\data` and `cache`, not larp's folders; `data` and `cache` beside the executable still win | Set them |
 | `LARP_RESOLUTION` | `1920x1080` | Set it, or set it empty for the title's own size |
+| `LARP_KILLS_GO_ON` | `rdna-exclusions` | Set it: `all`, `0` or a list |
 | `LARP_FSR_PATH` | `fsr` beside the executable, if the FidelityFX loader is there | Set it |
 | Opening videos | Skipped (`-skipToIIS`) when the title is given no arguments | `LARP_SKIP_INTRO=0` |
 
@@ -84,6 +79,19 @@ They are in the code because a launcher's update can reset its own list of runne
 defaults then put this build's saves in larp's folder and bring back 4K and the videos.
 
 `LARP_D3D12_DRED=1` adds device-removed details to crash reports and stays off by default.
+
+## Preparing the next start
+
+After an update that changes the translations, the first start makes every pipeline the title has
+created so far, some 90,000, while it stands at its menu. `prepare-pipelines` does that beforehand,
+without loading the title and through the same code and settings:
+
+```powershell
+.\target\release\vodka.exe prepare-pipelines "<game executable>"
+```
+
+It needs the list of at least one earlier run (`cache\pipelines`), and can be stopped: what is made
+stays. Pipelines the title creates for the first time are still made in play.
 
 ## A 1080p profile
 

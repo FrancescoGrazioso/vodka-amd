@@ -10,6 +10,8 @@
 //!   `data`, unless a portable install has them beside the executable;
 //! * `LARP_FSR_PATH`: `fsr` beside the executable, when the loader is there;
 //! * `LARP_RESOLUTION`: 1920x1080 (set it empty for the title's own size);
+//! * `LARP_KILLS_GO_ON`: `rdna-exclusions`, upstream's switch for five pixel
+//!   programs that hang RX 7000 and 9000 cards (it does nothing on others);
 //! * the title's argument `-skipToIIS`, past the opening videos
 //!   (`LARP_SKIP_INTRO=0` plays them).
 
@@ -18,6 +20,9 @@ use std::path::{Path, PathBuf};
 
 const FOLDER: &str = "vodka-amd";
 const RESOLUTION: &str = "1920x1080";
+/// With no split-join widening on AMD, 0 device hangs in 15 runs on an
+/// RX 7900 XTX against 3 in 8 without (skuza-oss/vodka pull request 1632).
+const KILLS_GO_ON: &str = "rdna-exclusions";
 /// The title compares its first argument alone with this one.
 const SKIP_INTRO: &str = "-skipToIIS";
 
@@ -43,6 +48,9 @@ fn missing(
         && fsr.join("amd_fidelityfx_loader_dx12.dll").is_file()
     {
         out.push(("LARP_FSR_PATH", fsr.into()));
+    }
+    if given("LARP_KILLS_GO_ON").is_none() {
+        out.push(("LARP_KILLS_GO_ON", KILLS_GO_ON.into()));
     }
     // Set but empty asks for the title's own size.
     if var("LARP_RESOLUTION").is_none() {
@@ -88,6 +96,7 @@ mod tests {
             [
                 ("LARP_CACHE_DIR", local.join("cache").into()),
                 ("LARP_DATA_DIR", local.join("data").into()),
+                ("LARP_KILLS_GO_ON", KILLS_GO_ON.into()),
                 ("LARP_RESOLUTION", RESOLUTION.into()),
             ]
         );
@@ -100,18 +109,19 @@ mod tests {
             ("LARP_CACHE_DIR", "/c"),
             ("LARP_DATA_DIR", "/d"),
             ("LARP_FSR_PATH", "/f"),
+            ("LARP_KILLS_GO_ON", "all"),
             ("LARP_RESOLUTION", "3840x2160"),
         ];
         assert_eq!(with(&given, false), []);
         // Empty: the title's own size.
-        let own = [("LARP_CACHE_DIR", "/c"), ("LARP_DATA_DIR", "/d"), ("LARP_RESOLUTION", "")];
+        let own = [("LARP_CACHE_DIR", "/c"), ("LARP_DATA_DIR", "/d"), ("LARP_KILLS_GO_ON", "0"), ("LARP_RESOLUTION", "")];
         assert_eq!(with(&own, false), []);
     }
 
     #[test]
     fn a_portable_install_keeps_its_folders() {
         let names: Vec<_> = with(&[("LOCALAPPDATA", "/local")], true).into_iter().map(|(n, _)| n).collect();
-        assert_eq!(names, ["LARP_RESOLUTION"]);
+        assert_eq!(names, ["LARP_KILLS_GO_ON", "LARP_RESOLUTION"]);
     }
 
     #[test]
