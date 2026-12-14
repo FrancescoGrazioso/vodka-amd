@@ -1385,6 +1385,31 @@ pub fn wait_until_all_made() {
     make::wait_until_all_made();
 }
 
+/// What [`prepare_listed`] did: pipelines the driver compiled, loaded from a
+/// blob, and passed over because their blob is on disk.
+#[derive(Clone, Copy, Debug)]
+pub struct Prepared {
+    pub made: u64,
+    pub loaded: u64,
+    pub passed_over: u64,
+}
+
+/// vodka-amd: the pipelines the title created in earlier runs, made and kept on
+/// disk as the start of a run makes them, with no title loaded
+/// (`make::make_listed`). Call it after the caches and the settings file are set,
+/// in a run's order: both are part of what a pipeline is kept under.
+pub fn prepare_listed(report: impl FnMut(u64, u64)) -> Result<Prepared, &'static str> {
+    use std::sync::atomic::Ordering::Relaxed;
+    crate::host::require_gameplay_device()?;
+    make::make_listed(report);
+    save_pipeline_cache();
+    Ok(Prepared {
+        made: blobs::MADE.load(Relaxed),
+        loaded: blobs::LOADED.load(Relaxed),
+        passed_over: blobs::PASSED_OVER.load(Relaxed),
+    })
+}
+
 /// How many of `max` threads compiling host pipelines may compile at once
 /// with the available commit and physical memory (`make::effective_compile_slots`):
 /// for an offline warm of the cache, by the same line a run's bulk

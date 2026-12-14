@@ -14,6 +14,7 @@ mod inspect;
 mod mips;
 mod mods;
 mod pieces;
+mod prepare_pipelines;
 mod rain;
 mod run;
 mod shader;
@@ -194,6 +195,11 @@ enum Command {
         #[arg(long)]
         jobs: Option<usize>,
     },
+    /// vodka-amd: make the pipelines of earlier runs without the title, so the next start finds them
+    PreparePipelines {
+        /// The title's executable, as given to `run`; it is not loaded.
+        exe: PathBuf,
+    },
     /// Prepare, map and bind a title executable; with --execute, run it.
     Run {
         exe: PathBuf,
@@ -351,6 +357,7 @@ fn main() -> Result<()> {
             }
             run::run(&exe, unimplemented, strict, execute, console, stream_budget, card_budget, &title_args)
         }
+        Command::PreparePipelines { exe } => prepare_pipelines::run(&exe),
         Command::Config => show_config(),
         Command::Nvprofile => std::process::exit(larp_hle::nvprofile::command()),
     }

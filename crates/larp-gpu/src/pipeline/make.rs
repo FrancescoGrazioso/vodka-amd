@@ -1927,6 +1927,19 @@ fn listed(lazy: bool, replay_drawn: bool, plan: Predictions) {
     progress();
 }
 
+/// vodka-amd: makes the pipelines of earlier runs ([`listed`]) with no title
+/// running, and returns once none is left. `report` is told once a second how
+/// many are done and how many wait. What is made is written as it goes, so a
+/// preparation that is stopped keeps it.
+pub(super) fn make_listed(mut report: impl FnMut(u64, u64)) {
+    listed(false);
+    while phases_pending(&LISTING, &WAITING) {
+        std::thread::sleep(Duration::from_secs(1));
+        report(FINISHED.load(Ordering::Relaxed), WAITING.load(Ordering::Relaxed));
+        super::blobs::save_soon();
+    }
+}
+
 /// The once-only reader can still be resolving its first job when the
 /// live creation queue empties. Register before spawning. Dropping the
 /// closure on spawn failure or unwinding the reader also clears the gate.
