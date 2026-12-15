@@ -1932,7 +1932,7 @@ fn listed(lazy: bool, replay_drawn: bool, plan: Predictions) {
 /// many are done and how many wait. What is made is written as it goes, so a
 /// preparation that is stopped keeps it.
 pub(super) fn make_listed(mut report: impl FnMut(u64, u64)) {
-    listed(false);
+    listed(false, false, predictions());
     while phases_pending(&LISTING, &WAITING) {
         std::thread::sleep(Duration::from_secs(1));
         report(FINISHED.load(Ordering::Relaxed), WAITING.load(Ordering::Relaxed));

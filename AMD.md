@@ -1,6 +1,6 @@
 # VODKA on AMD Radeon: this fork's notes
 
-This fork is [skuza-oss/vodka](https://github.com/skuza-oss/vodka) 0.7.1 plus the Radeon fixes that
+This fork is [skuza-oss/vodka](https://github.com/skuza-oss/vodka) 0.7.5 plus the Radeon fixes that
 upstream has not merged yet and a few defaults of its own (see
 [below](#running-it-from-a-launcher-that-builds-from-source)). Upstream's own Radeon support (experimental, since 0.7.0) comes from
 [vodka-rdna](https://github.com/VGLALALA/vodka-rdna), larp-amd and LarpCity, and so do these.
@@ -15,6 +15,10 @@ Each is a commit of its own with its author, so a rebase drops it once upstream 
 | The first 60 tracing frames are held back (`LARP_RT_HOLD_FRAMES`) | Device hung on entering the world (measured on an RX 7600; it does not help the hang of upstream issue 1568) | vodka-rdna aa1e59c |
 | Committed triangle fields are read only after a ray hits | Undefined reads on a miss | vodka-rdna 18c5722 |
 | Shadow draws wait for their pipeline (`LARP_SHADOW_WAIT`) | Missing shadow casters | vodka-rdna 35afbfb |
+
+Upstream 0.7.2 also keeps ray tracing data until the GPU is done with it and restored barriers around
+structure builds, for the hang of issue 1568; with that the held frames may no longer be needed
+(`LARP_RT_HOLD_FRAMES=0` tries it).
 
 Seven more were here on 0.7.0 and are gone because 0.7.1 has them, some in a form of its own:
 sunlight and sun shadows (PR 1158), classifier tile flags (1159), careful float math (1157), the
