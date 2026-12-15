@@ -48,13 +48,14 @@ group barriers (`LARP_COHERENT_VIEWS`) and shadow mask fixes for 32-lane waves.
 
 Windows 11, driver 32.0.32029.2010, Ryzen with 12 threads, 32 GB.
 
-- Offline (no game), with the fixes above: all 19,048 shaders the title had created in earlier runs
-  make their pipelines, with no fault in AMD's compiler. `vodka prepare-shaders <folder>
-  --prepare-mode full` made 19,043 of them in 15 minutes (8 workers); the 5 it skips do not
-  translate and are replaced by `shaders/replace`, and `vodka translate --pipelines` makes those.
-- Tests: 1,149 passed, none failed (`cargo test --locked --lib -p larp-gpu -p larp-shader -p larp-hle
-  -p larp-game` and `cargo test --locked -p larp`).
-- In game: a session of three hours (2026-12-13) with no GPU error, no stall over a second and about
+- Offline (no game) on 0.7.5: `vodka prepare-pipelines` made the 100,256 pipelines of earlier runs in
+  23 minutes (8 workers) with no fault in AMD's compiler. A second pass found all of them on disk in
+  14 s.
+- Tests on 0.7.5: all pass but two in `larp-gpu` that fail on untouched upstream as well, one for want
+  of `nvngx_latewarp.dll` and one that expects more CPU threads than 12
+  (`cargo test --locked --lib -p larp-gpu -p larp-shader -p larp-hle -p larp-game` and
+  `cargo test --locked -p larp`).
+- In game on 0.7.0 with the fixes: a session of three hours (2026-12-13) with no GPU error, no stall over a second and about
   31 fps in the world, where the last build on 0.6.2 stopped on entering it. It ran at a 3840x2160
   output with the title's own upscaler, medium quality and no frame generation, and held up to 14.2
   of 15.4 GB of card memory. At 1080p with FSR Native AA and frame generation only a minute in the
