@@ -106,6 +106,20 @@ mod tests {
     }
 
     #[test]
+    fn shadow_programs_are_known_by_name() {
+        for drawn in [
+            &b"\0g:MS_VS_CascadeShadows_draw_0123abcd_Wrapped\0"[..],
+            b"\0CS_ShadowRenderTiledCascades_0123abcd_Wrapped\0",
+        ] {
+            assert!(shadow_container(drawn));
+        }
+        // Another program, the word outside the name, and no name at all.
+        for other in [&b"\0g:PS_Tonemap_0123abcd_Wrapped\0"[..], b"Shadow\0CS_LodBlend_0123abcd_Wrapped\0", b"Shadow"] {
+            assert!(!shadow_container(other));
+        }
+    }
+
+    #[test]
     fn the_chain_is_known_by_name() {
         for n in [
             "g:CS_InitDepthPyramid3x3_0123abcd",
